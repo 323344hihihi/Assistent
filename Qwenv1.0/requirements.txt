@@ -1,0 +1,8 @@
+# 核心功能（课表/待办/日记）只用标准库，无需安装。
+
+# RAG 功能（可选）
+chromadb>=0.5.0
+sentence-transformers>=3.0.0
+
+# LLM 调用（可选）
+openai>=1.40.0
