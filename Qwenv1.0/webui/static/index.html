@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistent</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Assistent</div>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="schedule">课表</button>
+    <button class="tab" data-tab="diary">日记</button>
+    <button class="tab" data-tab="todo">待办</button>
+  </nav>
+  <div class="engines" id="engines"></div>
+</header>
+
+<main>
+  <!-- 课表 -->
+  <section class="view active" id="view-schedule">
+    <aside class="sidebar">
+      <div class="side-head">
+        <span>我的课表</span>
+        <button class="icon" id="sch-new" title="新建课表">＋</button>
+      </div>
+      <ul class="list" id="sch-list"></ul>
+    </aside>
+    <div class="content">
+      <div class="toolbar">
+        <h1 id="sch-title">课表</h1>
+        <div class="btns">
+          <button class="primary" id="btn-import">识别并导入</button>
+          <button id="btn-export">导出 Excel</button>
+          <button id="btn-rename">改名</button>
+          <button class="danger" id="btn-drop-sch">删除课表</button>
+          <label class="inline">显示到第
+            <select id="max-periods"></select> 节
+          </label>
+        </div>
+      </div>
+      <div class="grid-wrap">
+        <table class="grid" id="grid"></table>
+      </div>
+      <div class="unplaced" id="unplaced"></div>
+      <p class="hint">点空格子添加一门课，点已有的课修改或删除。连着几节的课填起始节和结束节就行。</p>
+    </div>
+  </section>
+
+  <!-- 日记 -->
+  <section class="view" id="view-diary">
+    <aside class="sidebar">
+      <div class="side-head">
+        <span>日记</span>
+        <button class="icon" id="diary-new" title="写一篇">＋</button>
+      </div>
+      <input class="search" id="diary-search" type="search" placeholder="搜索日记内容…">
+      <ul class="list" id="diary-list"></ul>
+    </aside>
+    <div class="content">
+      <div class="toolbar">
+        <h1 id="diary-title">日记</h1>
+        <div class="btns">
+          <button class="primary" id="diary-new-2">写一篇</button>
+        </div>
+      </div>
+      <div id="diary-entries" class="entries"></div>
+    </div>
+  </section>
+
+  <!-- 待办 -->
+  <section class="view" id="view-todo">
+    <div class="content narrow">
+      <div class="toolbar">
+        <h1>待办</h1>
+        <div class="btns">
+          <label class="inline"><input type="checkbox" id="todo-urgent"> 只看 7 天内到期（含逾期）</label>
+        </div>
+      </div>
+      <form class="todo-form" id="todo-form">
+        <input id="todo-title" placeholder="要做什么" required maxlength="200">
+        <input id="todo-date" type="date" title="日期，不填就是今天">
+        <input id="todo-content" placeholder="补充说明（可空）" maxlength="500">
+        <button class="primary" type="submit">添加</button>
+      </form>
+      <ul class="todos" id="todo-list"></ul>
+    </div>
+  </section>
+</main>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+<div class="modal hidden" id="modal"></div>
+<script src="app.js"></script>
+</body>
+</html>

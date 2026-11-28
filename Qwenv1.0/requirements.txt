@@ -6,3 +6,6 @@ sentence-transformers>=3.0.0
 
 # LLM 调用（可选）
 openai>=1.40.0
+
+# 课表识别里的 PDF（可选）。截图 / 图片识别、Excel、CSV、导出 Excel 都不需要装任何东西。
+PyMuPDF>=1.24.0

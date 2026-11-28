@@ -2,11 +2,13 @@
 全局配置：路径、SQL、论文筛选参数、LLM/RAG 参数。
 所有业务模块只从这里读配置，不硬编码。
 """
+import os
 from pathlib import Path
 
 # ==================== 路径 ====================
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
+# 设了环境变量 ASSISTENT_DATA_DIR 就把数据放到别处（比如 U 盘、多套数据分开），没设就用代码目录下的 data/
+DATA_DIR = Path(os.environ.get("ASSISTENT_DATA_DIR") or (BASE_DIR / "data")).resolve()
 DIARY_DIR = DATA_DIR / "diary"
 DB_PATH = DATA_DIR / "assistant.db"
 PAPER_DIR = DATA_DIR / "papers"          # 下载的 PDF 存放目录
@@ -19,9 +21,22 @@ CREATE TABLE IF NOT EXISTS class_tables (
     name     TEXT    NOT NULL,
     weekday  TEXT    NOT NULL,
     period   TEXT    NOT NULL,
-    course   TEXT    NOT NULL DEFAULT ''
+    course   TEXT    NOT NULL DEFAULT '',
+    end_period INTEGER,                  -- 结束节次；空表示只占 period 这一节
+    teacher   TEXT    NOT NULL DEFAULT '',
+    location  TEXT    NOT NULL DEFAULT '',
+    weeks     TEXT    NOT NULL DEFAULT '', -- 周次，如 "1-16周(单)"
+    source    TEXT    NOT NULL DEFAULT ''  -- 来源：manual / cloud / ocr / xlsx / csv / pdf
 )
 """
+# 老库升级：core/db.py 的 init_db() 会检查列是否存在，缺哪列补哪列。
+CLASS_TABLE_MIGRATIONS = [
+    ("end_period", "INTEGER"),
+    ("teacher", "TEXT NOT NULL DEFAULT ''"),
+    ("location", "TEXT NOT NULL DEFAULT ''"),
+    ("weeks", "TEXT NOT NULL DEFAULT ''"),
+    ("source", "TEXT NOT NULL DEFAULT ''"),
+]
 
 # ==================== 待办 ====================
 TODO_TABLE_SQL = """
@@ -98,3 +113,18 @@ LLM_MODEL = "qwen-plus"
 LLM_TIMEOUT = 60
 LLM_TEMPERATURE = 0.3
 LLM_MAX_TOKENS = 1024
+
+# 课表截图识别用的视觉模型（同一个兼容接口）。密钥按顺序读下面几个环境变量。
+LLM_VISION_MODEL = "qwen3-vl-plus"   # 也可换成 qwen-vl-plus / qwen-vl-max
+LLM_VISION_TIMEOUT = 90
+LLM_API_KEY_ENVS = ("DASHSCOPE_API_KEY", "OPENAI_API_KEY")
+
+# ==================== 课表识别 ====================
+SCHEDULE_MAX_PERIODS = 12            # 网格默认显示到第几节
+OCR_LANG = "zh-Hans-CN"              # Windows 自带 OCR 的语言
+
+# ==================== 网页界面 ====================
+WEBUI_HOST = "127.0.0.1"             # 只监听本机
+WEBUI_PORT = 8765                    # 被占用时自动换一个空闲端口
+WEBUI_UPLOAD_LIMIT = 20 * 1024 * 1024
+EXPORT_DIR = DATA_DIR / "exports"    # 导出的 Excel 存放目录

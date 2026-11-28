@@ -60,6 +60,8 @@ MENU = """
 
 13 删除课表      14 列出课表 
 
+ g 打开网页版界面(课表/日记/待办；能导入课表截图、Excel，导出 Excel) 
+
 15 重建向量库    16 RAG问答(检索+LLM)   17 检查LLM配置 
 
 ---- 论文筛选器 (paper/) ---- 
@@ -96,7 +98,13 @@ def main():
 
             # ---- 待办 ---- 
 
-            if c == '0': 
+            if c == 'g': 
+
+                from webui import launch 
+
+                launch() 
+
+            elif c == '0': 
 
                 print('再见。'); return 
 
