@@ -10,3 +10,6 @@ openai>=1.40.0
 # 论文 PDF 全文提取（可选，LLM 全文打分用；缺了自动降级为仅摘要打分）
 # 任选其一即可，优先级：pypdf > PyPDF2 > pdfplumber > pymupdf
 pypdf>=4.0.0
+
+# 课表识别里的 PDF（可选）。截图 / 图片识别、Excel、CSV、导出 Excel 都不需要装任何东西。
+PyMuPDF>=1.24.0
