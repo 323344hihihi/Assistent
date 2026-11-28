@@ -50,8 +50,14 @@ def init_db():
         if not _has_column(conn, 'papers', 'pdf_path'):
             conn.execute('ALTER TABLE papers ADD COLUMN pdf_path TEXT')
 
-        conn.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_class_unique '
-                     'ON class_tables(name, weekday, period)')
+        # 老库升级：class_tables 缺的列补上
+        cols = {r['name'] for r in conn.execute('PRAGMA table_info(class_tables)')}
+        for col, decl in config.CLASS_TABLE_MIGRATIONS:
+            if col not in cols:
+                conn.execute('ALTER TABLE class_tables ADD COLUMN %s %s' % (col, decl))
+
+        # 新版允许同一时段放多条记录（比如单双周上的不是同一门课），旧的三列唯一索引不要了
+        conn.execute('DROP INDEX IF EXISTS idx_class_unique')
         conn.execute('CREATE INDEX IF NOT EXISTS idx_todos_date ON todos(date)')
         conn.execute('CREATE INDEX IF NOT EXISTS idx_diary_date ON diary_index(date)')
 

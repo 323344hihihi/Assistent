@@ -1,0 +1,29 @@
+# Python 缓存 / 虚拟环境
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 本地数据（论文 PDF、日记、数据库、导出的课表）
+Qwenv1.0/data/
+data/
+exports/
+*.db
+
+# 编辑器 / WorkBuddy 本地文件
+.workbuddy/
+.idea/
+.vscode/
+*.swp
+
+# 个人笔记与临时文件
+Docs.txt
+path.txt
+怎么运行.md
+给LLM的话术.md
+
+# 系统文件
+Thumbs.db
+desktop.ini
+.DS_Store

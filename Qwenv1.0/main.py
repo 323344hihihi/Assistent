@@ -31,6 +31,7 @@ MENU = """
  6 写日记         7 读某天日记   8 列出日记   9 重建日记索引
 10 创建课表      11 编辑课表    12 打印课表
 13 删除课表      14 列出课表
+ g 打开网页版界面(课表/日记/待办；能导入课表截图、Excel，导出 Excel)
 15 重建向量库    16 RAG问答(检索+LLM)   17 检查LLM配置
 ---- 论文筛选器 (paper/) ----
 18 抓取并筛选论文(run)      19 短名单(shortlist)
@@ -49,8 +50,12 @@ def main():
         print(MENU)
         c = input('请选择：').strip()
         try:
+            # ---- 网页界面 ----
+            if c == 'g':
+                from webui import launch
+                launch()
             # ---- 待办 ----
-            if c == '0':
+            elif c == '0':
                 print('再见。'); return
             elif c == '1':
                 t = input('标题：').strip()
