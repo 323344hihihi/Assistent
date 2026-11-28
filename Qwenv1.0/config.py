@@ -63,14 +63,24 @@ EMBED_MODEL = "all-MiniLM-L6-v2"
 PAPER_SIM_THRESHOLD = 0.35      # MiniLM 余弦相似度，0.3~0.4 为常规相关区间
 
 # 评分维度权重：键名必须与 paper/score.py 中 dims 的键一致，否则会 KeyError。
+# 六维权重之和 = 85，加上奖惩分上限 15，满分约 100。
+# 纯摘要打分时 affiliation/novelty/presentation 恒为 0（见 score.py）；
+# 开启 LLM 全文打分（PAPER_LLM_SCORING）后，这三维由 LLM 给出，权重才真正生效。
 PAPER_WEIGHTS = {
-    "code": 20,
+    "code": 15,
     "impact_speed": 15,
-    "credibility": 20,
-    "affiliation": 0,
-    "novelty": 0,
-    "presentation": 0,
+    "credibility": 15,
+    "affiliation": 10,
+    "novelty": 20,
+    "presentation": 10,
 }
+
+# LLM 全文打分（可选）。把已下载短名单论文的 PDF 全文 + 评分准则发给 LLM，
+# 由 LLM 按准则给六维打分。准则保存在 txt 文件中，可永久编辑。
+PAPER_LLM_SCORING = True
+PAPER_LLM_CRITERIA_FILE = BASE_DIR / "paper" / "scoring_criteria.txt"
+PAPER_LLM_MAX_CHARS = 18000   # 发给 LLM 的全文截断长度（控制 token 与耗时）
+PAPER_LLM_TEMPERATURE = 0.2
 
 PAPER_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS papers (
@@ -83,7 +93,8 @@ CREATE TABLE IF NOT EXISTS papers (
     score       REAL,
     gate_reason TEXT,
     dims        TEXT,
-    fetched_at  TEXT
+    fetched_at  TEXT,
+    pdf_path    TEXT
 )
 """
 
@@ -92,9 +103,19 @@ RAG_COLLECTION = "diary_entries"
 RAG_TOP_K = 5
 
 # ==================== LLM（可选，OpenAI 兼容接口）====================
-# 默认为通义千问兼容模式；可改 base_url / model 切换 DeepSeek、本地 Ollama 等。
+# LLM_MODE 区分云端与本地：
+#   cloud -> 需要 API key（从 LLM_API_KEY_ENV 指定的环境变量读取）
+#   local -> 本地 Ollama 等，不需要 key（内部用占位符），base_url 指向本地
+# 两者都走 OpenAI 兼容协议，只改 base_url / model 即可切换服务商。
+LLM_MODE = "cloud"
+LLM_API_KEY_ENV = "OPENAI_API_KEY"   # 云端模式下读取该环境变量作为密钥
 LLM_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 LLM_MODEL = "qwen-plus"
 LLM_TIMEOUT = 60
 LLM_TEMPERATURE = 0.3
 LLM_MAX_TOKENS = 1024
+
+# 本地模式示例（把上面三行换成下面的即可接入 Ollama）：
+# LLM_MODE = "local"
+# LLM_BASE_URL = "http://localhost:11434/v1"
+# LLM_MODEL = "qwen2.5:7b"

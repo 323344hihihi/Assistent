@@ -2,11 +2,14 @@
 
 文件夹命名 = 运行时间 YYYY-MM-DD_HHMMSS，便于按批次区分。
 README.md 记录本次配置、阈值，以及每篇论文的分数与各维度证据。
+manifest.json 记录本批次 arxiv_id -> 文件名 / 失败原因，供重写 README 与 LLM 重打分定位文件。
 """
+import json
 import os
 import re
 import time
 from datetime import datetime
+from pathlib import Path
 
 import config
 from . import net, store
@@ -40,8 +43,40 @@ def _make_run_dir():
     return folder
 
 
+def _read_manifest(folder):
+    mf = Path(folder) / 'manifest.json'
+    if not mf.exists():
+        return {'saved': {}, 'failed': {}}
+    try:
+        return json.loads(mf.read_text(encoding='utf-8'))
+    except (ValueError, OSError):
+        return {'saved': {}, 'failed': {}}
+
+
+def _write_manifest(folder, saved, failed):
+    (Path(folder) / 'manifest.json').write_text(
+        json.dumps({'saved': saved, 'failed': failed}, ensure_ascii=False, indent=2),
+        encoding='utf-8')
+
+
+def _rows_for_folder(folder):
+    """从 manifest 取 arxiv_id，再从数据库取最新行（反映 LLM 重打分后的分数）。"""
+    manifest = _read_manifest(folder)
+    ids = list(manifest['saved'].keys()) + list(manifest['failed'].keys())
+    if not ids:
+        return [], manifest
+    rows = []
+    for aid in ids:
+        r = store.get_by_id(aid)
+        if r is not None:
+            rows.append(r)
+    rows.sort(key=lambda r: (r['score'] is None, -(r['score'] or 0)))
+    return rows, manifest
+
+
 def _readme_text(rows, saved, failed):
     """生成 README 内容：配置快照 + 每篇论文的入选理由。"""
+    llm_used = any('llm' in store.parse_dims(r) for r in rows)
     lines = [
         '# 论文筛选结果',
         '',
@@ -50,9 +85,11 @@ def _readme_text(rows, saved, failed):
         '- 关键词：%s' % '、'.join(config.PAPER_KEYWORDS),
         '- 短名单阈值：%s 分' % config.PAPER_SHORTLIST_THRESHOLD,
         '- 本次入选：%d 篇（成功保存 PDF %d 篇）' % (len(rows), len(saved)),
+        '- 评分方式：%s' % ('LLM 全文打分（六维）+ 摘要奖惩' if llm_used
+                           else '摘要 + 外部信号（机构/新颖性/呈现恒 0）'),
         '',
         '筛选流程：关键词+分类抓取 → 三道门禁（相关性 / 有贡献 / 可证伪）'
-        ' → 六维评分 → 达到阈值入选。',
+        ' → 评分 → 达到阈值入选 → 下载 PDF。',
         '',
     ]
 
@@ -85,13 +122,23 @@ def _readme_text(rows, saved, failed):
             d = dims.get(key)
             if d and d.get('why'):
                 lines.append('  - %s：%s' % (label, d['why']))
+        llm = dims.get('llm')
+        if llm and llm.get('overall'):
+            lines.append('  - LLM 总评：%s' % llm['overall'])
         lines.append('')
 
     return '\n'.join(lines)
 
 
+def write_readme(folder):
+    """重写某批次文件夹的 README（从数据库取最新分数），LLM 重打分后调用。"""
+    rows, manifest = _rows_for_folder(folder)
+    (Path(folder) / 'README.md').write_text(
+        _readme_text(rows, manifest['saved'], manifest['failed']), encoding='utf-8')
+
+
 def download():
-    """下载所有 shortlisted 的 PDF 到本次运行的新文件夹，并写 README。
+    """下载所有 shortlisted 的 PDF 到本次运行的新文件夹，并写 README + manifest。
 
     Returns:
         (list[(arxiv_id, 路径)], 文件夹路径)；没有候选时返回 ([], None)。
@@ -119,7 +166,7 @@ def download():
             if not data.startswith(b'%PDF'):
                 raise ValueError('返回内容不是 PDF（可能被限流或重定向到网页）')
             dest.write_bytes(data)
-            store.mark_downloaded(r['arxiv_id'])
+            store.mark_downloaded(r['arxiv_id'], pdf_path=str(dest))
             saved[r['arxiv_id']] = name
             out.append((r['arxiv_id'], str(dest)))
             print('  [已保存] %s (%.1f MB)' % (name, len(data) / 1048576))
@@ -131,6 +178,6 @@ def download():
 
         time.sleep(config.PAPER_MIN_INTERVAL)
 
-    (folder / 'README.md').write_text(_readme_text(rows, saved, failed),
-                                      encoding='utf-8')
+    _write_manifest(folder, saved, failed)
+    write_readme(folder)
     return out, folder

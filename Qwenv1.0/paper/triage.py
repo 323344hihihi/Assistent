@@ -2,7 +2,7 @@
 论文筛选管线入口：抓取前先确认方向与关键词，再执行全流程。
 """
 import config
-from . import fetch, gate, signals, score, store, pdfdl, report
+from . import fetch, gate, signals, score, store, pdfdl, report, llmscore
 
 
 def _confirm_params():
@@ -89,14 +89,22 @@ def run():
     print("[5/5] 入库 ...")
     store.save_all(scored, shortlist, rejected)
     print(f"\n✅ 完成。短名单 {len(shortlist)} 篇，淘汰 {len(rejected)} 篇")
-    print("提示：v1仅用摘要打分，机构/呈现/新颖性三维恒0，满分约70。")
-    print("      若短名单过少，可降低阈值或补上PDF全文解析后再调高。")
 
     # 自动保存短名单 PDF 到本次运行的新文件夹（含 README 说明入选理由）
     if shortlist:
         print("下载短名单 PDF ...")
         got, folder = pdfdl.download()
         print(f"  已保存 {len(got)} 篇 PDF 到 {folder}")
+
+        # 可选：用 LLM 对短名单做全文打分（需配置可用的云端/本地 LLM）
+        if folder and getattr(config, 'PAPER_LLM_SCORING', True):
+            print("LLM 全文打分 ...")
+            changed = llmscore.rescore(arxiv_ids=[p['arxiv_id'] for p in shortlist])
+            if changed:
+                pdfdl.write_readme(folder)   # 分数变了，刷新 README
+                print(f"  LLM 重打分 {len(changed)} 篇，README 已更新")
+            else:
+                print("  LLM 不可用或无变化，保留摘要打分结果（不影响流程）。")
 
 
 def show_shortlist():
@@ -178,6 +186,14 @@ def download():
     if folder:
         print(f"存放目录：{folder}")
     return got
+
+
+def llm_rescore():
+    """对已入库的短名单/已下载论文用 LLM 全文重打分（不重新抓取）。
+
+    返回 [(arxiv_id, old_score, new_score), ...]；LLM 不可用时返回空列表。
+    """
+    return llmscore.rescore()
 
 
 def export():

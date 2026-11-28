@@ -8,25 +8,41 @@ import json
 from core.db import connect
 
 
-def upsert(p, status, score=None, gate_reason='', dims=''):
+def upsert(p, status, score=None, gate_reason='', dims='', pdf_path=None):
     """插入或更新一条论文记录。"""
     with connect() as conn:
         conn.execute(
             'INSERT INTO papers (arxiv_id, title, abstract, published, pdf_url, '
-            'status, score, gate_reason, dims) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) '
+            'status, score, gate_reason, dims, pdf_path) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
             'ON CONFLICT(arxiv_id) DO UPDATE SET '
             'title=excluded.title, abstract=excluded.abstract, '
             'published=excluded.published, pdf_url=excluded.pdf_url, '
             'status=excluded.status, score=excluded.score, '
-            'gate_reason=excluded.gate_reason, dims=excluded.dims',
+            'gate_reason=excluded.gate_reason, dims=excluded.dims, '
+            'pdf_path=COALESCE(excluded.pdf_path, papers.pdf_path)',
             (p['arxiv_id'], p['title'], p['abstract'], p['published'],
-             p['pdf_url'], status, score, gate_reason, dims))
+             p['pdf_url'], status, score, gate_reason, dims, pdf_path))
 
 
 def exists(arxiv_id):
     with connect() as conn:
         return conn.execute('SELECT 1 FROM papers WHERE arxiv_id=? LIMIT 1',
                             (arxiv_id,)).fetchone() is not None
+
+
+def get_by_id(arxiv_id):
+    with connect() as conn:
+        row = conn.execute('SELECT * FROM papers WHERE arxiv_id=?',
+                           (arxiv_id,)).fetchone()
+    return row
+
+
+def update_score(arxiv_id, score, dims):
+    """更新某篇论文的分数与 dims（LLM 重打分后用），不改状态。"""
+    with connect() as conn:
+        conn.execute('UPDATE papers SET score=?, dims=? WHERE arxiv_id=?',
+                     (score, dims, arxiv_id))
 
 
 def list_by_status(status):
@@ -42,10 +58,14 @@ def count_by_status():
     return {r['status']: r['c'] for r in rows}
 
 
-def mark_downloaded(arxiv_id):
+def mark_downloaded(arxiv_id, pdf_path=None):
     with connect() as conn:
-        conn.execute('UPDATE papers SET status="downloaded" WHERE arxiv_id=?',
-                     (arxiv_id,))
+        if pdf_path:
+            conn.execute('UPDATE papers SET status="downloaded", pdf_path=? '
+                         'WHERE arxiv_id=?', (pdf_path, arxiv_id))
+        else:
+            conn.execute('UPDATE papers SET status="downloaded" WHERE arxiv_id=?',
+                         (arxiv_id,))
 
 
 def parse_dims(row):
@@ -84,7 +104,9 @@ def save_all(scored, shortlist, rejected=None):
     for p in scored:
         status = 'shortlisted' if p['arxiv_id'] in short_ids else 'scored'
         upsert(p, status, score=p.get('score'),
-               gate_reason=p.get('gate_reason', ''), dims=p.get('dims', ''))
+               gate_reason=p.get('gate_reason', ''), dims=p.get('dims', ''),
+               pdf_path=p.get('pdf_path'))
     for p in (rejected or []):
         upsert(p, 'gated_out', score=p.get('score'),
-               gate_reason=p.get('gate_reason', ''), dims=p.get('dims', ''))
+               gate_reason=p.get('gate_reason', ''), dims=p.get('dims', ''),
+               pdf_path=p.get('pdf_path'))
