@@ -1,0 +1,16 @@
+# 代码归属按能力模块划分，不按人。
+# 用法：把下面的 @用户名 换成实际负责人。没被规则匹配到的文件归最后一条。
+# CODEOWNERS 只决定“自动请求谁评审”，不会阻止其他人提交。
+# 详见 docs/OWNERSHIP.md。
+
+*                        @323344hihihi
+
+/Assistentv1.0/core/          @323344hihihi
+/Assistentv1.0/paper/         @323344hihihi
+/Assistentv1.0/recognize/     @max666520
+/Assistentv1.0/webui/         @max666520
+/Assistentv1.0/rag/           @323344hihihi
+/Assistentv1.0/llm/           @323344hihihi
+/Assistentv1.0/main.py        @323344hihihi
+/Assistentv1.0/config.py      @323344hihihi
+/docs/                   @323344hihihi

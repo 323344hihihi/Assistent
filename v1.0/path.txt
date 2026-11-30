@@ -1,2 +1,0 @@
-PathDB = 'ClassTable.db'
-PathDocs = 'Docs.txt'

@@ -1,0 +1,14 @@
+# 只放开发工具配置。本项目是应用（python main.py 运行），不发布到 PyPI。
+# 本地可执行：python -m ruff check Assistentv1.0
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["Assistentv1.0/data", "**/__pycache__"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+# 历史代码有全角空格和双倍行距，先不因格式问题卡住提交
+ignore = ["E501", "W291", "W293"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "core", "paper", "rag", "llm", "recognize", "webui"]

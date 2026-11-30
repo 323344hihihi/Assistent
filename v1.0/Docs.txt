@@ -1,9 +1,0 @@
-Title: ca
-Date: 1205
-Content:nothing
-Title: jiana
-Date: 1205
-Content:['hahaha\n']
-Title: test
-Date: 1125
-Content:['It is just a test, but I wanna write down some of my sincere thoughts.', 'I am a boy from Shanxi province. I am interested in linguistic and AI cross. I am often exhausted and feel lost. Who am I? What can I do and what is the most valuable? Can I afford faults? A report is needed.', '']
