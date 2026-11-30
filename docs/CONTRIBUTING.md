@@ -34,7 +34,7 @@ python -m unittest discover -s tests -v
 ```powershell
 cd Assistentv1.0
 python -m unittest discover -s tests -v
-python -c "import main; print(main.MENU)"
+python -c "import main; assert main.COMMANDS"
 python main.py
 ```
 

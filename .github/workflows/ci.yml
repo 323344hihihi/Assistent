@@ -19,6 +19,10 @@ jobs:
       run:
         working-directory: Assistentv1.0
 
+    env:
+      # Windows runner 默认用 cp1252 输出重定向，中文会触发 UnicodeEncodeError
+      PYTHONUTF8: "1"
+
     steps:
       - uses: actions/checkout@v4
 
@@ -30,4 +34,4 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Import smoke check
-        run: python -c "import main; print(main.MENU)"
+        run: python -c "import main; assert main.COMMANDS"
